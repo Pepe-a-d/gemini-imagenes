@@ -1,0 +1,2 @@
+Pon aquí las imágenes de referencia (por ejemplo frente.png, lado.png, espalda.png).
+En prompts.csv, la columna "referencia" apunta a ellas: referencia/frente.png

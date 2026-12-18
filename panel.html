@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generación de imágenes</title>
+<style>
+  :root {
+    --fondo: #f5f5f3;
+    --papel: #ffffff;
+    --tinta: #141413;
+    --tinta-2: #3d3d3a;
+    --gris: #73726c;
+    --gris-claro: #a8a7a1;
+    --linea: #e3e2dd;
+    --linea-2: #d1d0ca;
+    --suave: #ecebe7;
+    --serif: "Tiempos Text", "Iowan Old Style", "Charter", "Georgia", serif;
+    --sans: "Styrene A", -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fondo); color: var(--tinta); }
+  body { font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  .marco { max-width: 1180px; margin: 0 auto; padding: 56px 40px 80px; }
+
+  .ceja { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
+  h1 { font: 400 40px/1.1 var(--serif); letter-spacing: -.01em; margin: 10px 0 6px; }
+  .ruta { font: 12px/1.4 var(--mono); color: var(--gris-claro); word-break: break-all; }
+
+  .estado { display: inline-flex; align-items: center; gap: 10px; margin-top: 22px;
+            padding: 7px 14px 7px 12px; border: 1px solid var(--linea-2); border-radius: 999px;
+            font-size: 13px; color: var(--tinta-2); background: var(--papel); }
+  .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--gris-claro); }
+  .generando .punto { background: var(--tinta); animation: latido 1.4s ease-in-out infinite; }
+  .terminado .punto { background: var(--tinta); }
+  .parado .punto { background: transparent; border: 1.5px solid var(--tinta); }
+  @keyframes latido { 0%, 100% { opacity: 1 } 50% { opacity: .25 } }
+
+  .heroe { display: grid; grid-template-columns: minmax(260px, 1fr) 2fr; gap: 48px;
+           align-items: end; margin: 44px 0 20px; }
+  .pct { font: 300 112px/0.9 var(--serif); letter-spacing: -.04em; }
+  .pct small { font-size: 40px; color: var(--gris); margin-left: 4px; }
+  .pct-sub { margin-top: 12px; color: var(--gris); font-size: 14px; }
+
+  .datos { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--linea); }
+  .dato { padding: 16px 0 0; }
+  .dato + .dato { padding-left: 20px; border-left: 1px solid var(--linea); }
+  .dato .v { font: 400 30px/1.1 var(--serif); }
+  .dato .k { font-size: 12px; color: var(--gris); margin-top: 6px; }
+
+  .barra { height: 3px; background: var(--suave); border-radius: 2px; overflow: hidden;
+           display: flex; margin: 8px 0 48px; }
+  .barra i { display: block; height: 100%; transition: width .6s ease; }
+  .barra .b-ok { background: var(--tinta); }
+  .barra .b-mal { background: var(--gris-claro); }
+
+
+  .uso { display: grid; grid-template-columns: 180px 1fr auto; gap: 8px 24px; align-items: center;
+         margin: -24px 0 48px; padding: 16px 0; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+  .uso .k { font-size: 12px; color: var(--gris); letter-spacing: .02em; }
+  .uso .medidor { height: 6px; background: var(--suave); border-radius: 3px; overflow: hidden; }
+  .uso .medidor i { display: block; height: 100%; background: var(--tinta-2); transition: width .6s ease; }
+  .uso.alto .medidor i { background: var(--tinta); }
+  .uso .v { font: 400 20px/1 var(--serif); text-align: right; white-space: nowrap; }
+  .uso .det { grid-column: 2 / -1; font-size: 12.5px; color: var(--gris); }
+  .uso.alto .det { color: var(--tinta); }
+
+  .rejilla-principal { display: grid; grid-template-columns: 1fr 300px; gap: 48px; }
+  .rejilla-principal > * { min-width: 0; }
+  h2 { font: 400 22px/1.2 var(--serif); margin: 0 0 16px; }
+  .cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+              margin-bottom: 16px; }
+  .cabecera h2 { margin: 0; }
+
+  .ahora { background: var(--papel); border: 1px solid var(--linea); border-radius: 14px;
+           padding: 22px 24px; margin-bottom: 40px; display: grid;
+           grid-template-columns: 1fr auto; gap: 8px 24px; }
+  .ahora .ceja { grid-column: 1 / -1; }
+  .ahora .id { font: 13px var(--mono); color: var(--tinta-2); }
+  .ahora .prompt { font: 400 19px/1.4 var(--serif); grid-column: 1; }
+  .ahora .reloj { grid-row: 2 / span 2; grid-column: 2; align-self: center; text-align: right;
+                  font: 300 44px/1 var(--serif); }
+  .ahora .reloj span { display: block; font: 12px var(--sans); color: var(--gris); margin-top: 6px; }
+  .vacio-ahora { color: var(--gris); font-size: 14px; grid-column: 1 / -1; }
+
+  .filtros { display: flex; flex-wrap: wrap; gap: 4px; }
+  .filtros button { font: 13px var(--sans); color: var(--gris); background: none; border: 1px solid transparent;
+                    border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .filtros button:hover { color: var(--tinta); }
+  .filtros button.activo { color: var(--tinta); border-color: var(--linea-2); background: var(--papel); }
+
+  .imagenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+  .ficha { cursor: default; }
+  .ficha .lienzo { aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--suave);
+                   border: 1px solid var(--linea); display: grid; place-items: center; position: relative;
+                   background-image: linear-gradient(45deg, #e9e8e4 25%, transparent 25%),
+                     linear-gradient(-45deg, #e9e8e4 25%, transparent 25%),
+                     linear-gradient(45deg, transparent 75%, #e9e8e4 75%),
+                     linear-gradient(-45deg, transparent 75%, #e9e8e4 75%);
+                   background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
+  .ficha.pendiente .lienzo, .ficha.error .lienzo, .ficha.revisar_falla .lienzo { background-image: none; }
+  .ficha .lienzo img { width: 100%; height: 100%; object-fit: contain; display: block; cursor: zoom-in; }
+  .ficha .lienzo img.nueva { animation: aparece .6s ease; }
+  @keyframes aparece { from { opacity: 0; transform: scale(.98) } to { opacity: 1; transform: none } }
+  .ficha .marca { font: 12px var(--mono); color: var(--gris-claro); }
+  .ficha.en-curso .lienzo { border-color: var(--tinta); }
+  .ficha.en-curso .lienzo::after { content: ""; position: absolute; inset: 0;
+     background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.7) 50%, transparent 70%);
+     background-size: 250% 100%; animation: barrido 1.6s linear infinite; }
+  @keyframes barrido { from { background-position: 150% 0 } to { background-position: -100% 0 } }
+  .ficha .pie { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; }
+  .ficha .pie .n { font-family: var(--mono); color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis;
+                   white-space: nowrap; }
+  .ficha .pie .e { color: var(--gris); white-space: nowrap; }
+  .ficha.error .pie .e, .ficha.revisar_falla .pie .e { color: var(--tinta); text-decoration: underline;
+                   text-decoration-color: var(--gris-claro); text-underline-offset: 3px; }
+  .ficha .nota { font-size: 11.5px; color: var(--gris); margin-top: 2px; line-height: 1.35; }
+  .nada { color: var(--gris); font-size: 14px; padding: 24px 0; }
+
+  .registro { font-size: 13px; }
+  .registro ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--linea); }
+  .registro li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 10px 0;
+                 border-bottom: 1px solid var(--linea); color: var(--tinta-2); }
+  .registro li time { font: 12px var(--mono); color: var(--gris-claro); }
+  .registro li.error, .registro li.aviso { color: var(--tinta); font-weight: 500; }
+  .registro li.fin { color: var(--tinta); }
+
+  .pie-pagina { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--linea);
+                display: flex; justify-content: space-between; gap: 16px; font-size: 12px; color: var(--gris); }
+  .alerta { color: var(--tinta); }
+
+  .caja-luz { position: fixed; inset: 0; background: rgba(20,20,19,.86); display: none;
+              align-items: center; justify-content: center; padding: 40px; z-index: 9; cursor: zoom-out; }
+  .caja-luz.abierta { display: flex; }
+  .caja-luz figure { margin: 0; max-width: min(90vw, 900px); }
+  .caja-luz img { max-width: 100%; max-height: 78vh; display: block; margin: 0 auto; border-radius: 8px;
+                  background: repeating-conic-gradient(#3a3a38 0% 25%, #2e2e2c 0% 50%) 50% / 20px 20px; }
+  .caja-luz figcaption { color: #e9e8e4; font-size: 13px; margin-top: 14px; text-align: center; }
+  .caja-luz figcaption b { font: 400 17px var(--serif); display: block; margin-bottom: 4px; }
+
+  .espera { padding: 120px 0; text-align: center; color: var(--gris); }
+  .espera h1 { color: var(--tinta); }
+
+  @media (max-width: 900px) {
+    .marco { padding: 32px 20px 60px; }
+    .heroe, .rejilla-principal { grid-template-columns: 1fr; gap: 28px; }
+    .pct { font-size: 84px; }
+    .datos { grid-template-columns: repeat(2, 1fr); }
+    .dato:nth-child(3) { padding-left: 0; border-left: 0; }
+    .cabecera { flex-direction: column; align-items: flex-start; }
+    .uso { grid-template-columns: 1fr auto; }
+    .uso .k { grid-column: 1 / -1; }
+    .uso .det { grid-column: 1 / -1; }
+    .ahora .reloj { font-size: 32px; }
+    .imagenes { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="marco" id="app">
+  <div class="espera">
+    <div class="ceja">gemini-imágenes</div>
+    <h1>Esperando datos</h1>
+    <p>Este panel se actualiza solo. Si no cambia, ejecuta <code>gi.py preparar</code> en esta carpeta.</p>
+  </div>
+</div>
+
+<div class="caja-luz" id="luz" onclick="this.classList.remove('abierta')">
+  <figure><img id="luz-img" alt=""><figcaption id="luz-txt"></figcaption></figure>
+</div>
+
+<script>
+(function () {
+  var filtro = "todas";
+  var ultimoPintado = "";
+  var vistas = {};
+  var FASES = { generando: "Generando", terminado: "Terminado", parado: "Parado", preparado: "Preparado" };
+  var ESTADOS = { ok: "Lista", pendiente: "Pendiente", error: "Error", revisar_falla: "No pasó la revisión" };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function duracion(s) {
+    if (s == null || !isFinite(s)) return "—";
+    s = Math.max(0, Math.round(s));
+    if (s < 60) return s + " s";
+    var m = Math.floor(s / 60), r = s % 60;
+    if (m < 60) return m + " min" + (r ? " " + r + " s" : "");
+    return Math.floor(m / 60) + " h " + (m % 60) + " min";
+  }
+  function hora(t) {
+    var d = new Date(t * 1000);
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+
+  window.giPintar = function () {
+    var D = window.GI_PANEL;
+    if (!D) return;
+    var clave = JSON.stringify([D.actualizado, filtro]);
+    if (clave === ultimoPintado) return;
+    ultimoPintado = clave;
+
+    var items = D.items || [];
+    var total = items.length;
+    var ok = items.filter(function (i) { return i.estado === "ok"; }).length;
+    var mal = items.filter(function (i) { return i.estado === "error" || i.estado === "revisar_falla"; }).length;
+    var pend = total - ok;
+    var pct = total ? Math.floor(ok * 100 / total) : 0;
+    var media = D.segundos_medios;
+    var restante = media && pend ? media * pend : (pend ? null : 0);
+    var fase = D.fase || "preparado";
+    document.title = pct + "% · " + (D.nombre || "Generación de imágenes");
+
+    var U = D.uso;
+    var usoHtml = "";
+    if (U) {
+      var alto = U.pct >= (U.tope || 95) - 5;
+      var partes = ["Se restablece " + esc(U.restablece)];
+      if (U.semanal != null) partes.push("semanal " + U.semanal + " %");
+      if (U.caben != null) partes.push(U.caben >= U.pendientes ? "caben todas las que faltan"
+        : "caben unas " + U.caben + " de las " + U.pendientes + " que faltan");
+      else partes.push("aún sin medir cuánto gasta cada imagen");
+      partes.push("leído a las " + hora(U.t));
+      usoHtml = '<div class="uso' + (alto ? " alto" : "") + '"><div class="k">Uso de Gemini</div>' +
+        '<div class="medidor"><i style="width:' + Math.min(100, U.pct) + '%"></i></div>' +
+        '<div class="v">' + U.pct + ' %</div><div class="det">' + partes.join(" · ") + "</div></div>";
+    }
+    var actualId = D.actual && D.actual.id;
+    var visibles = items.filter(function (i) {
+      if (filtro === "listas") return i.estado === "ok";
+      if (filtro === "pendientes") return i.estado === "pendiente";
+      if (filtro === "problemas") return i.estado === "error" || i.estado === "revisar_falla";
+      return true;
+    });
+    // las listas mas recientes primero, luego la que se esta haciendo, luego el resto en orden
+    var orden = { ok: 0 };
+    visibles = visibles.slice().sort(function (a, b) {
+      var pa = a.id === actualId ? -1 : (a.estado === "ok" ? 1 : 2);
+      var pb = b.id === actualId ? -1 : (b.estado === "ok" ? 1 : 2);
+      if (pa !== pb) return pa - pb;
+      if (pa === 1) return items.indexOf(b) - items.indexOf(a);
+      return items.indexOf(a) - items.indexOf(b);
+    });
+
+    var fichas = visibles.map(function (i) {
+      var clase = i.estado + (i.id === actualId ? " en-curso" : "");
+      var dentro = i.estado === "ok" && i.mini
+        ? '<img class="' + (vistas[i.id + i.archivo] ? "" : "nueva") + '" loading="lazy" src="' + esc(i.mini) + "?v=" + encodeURIComponent(i.archivo) +
+          '" data-full="' + esc(i.archivo) + '" data-id="' + esc(i.id) + '" data-p="' + esc(i.prompt) + '" alt="">'
+        : '<span class="marca">' + (i.id === actualId ? "generando…" : esc(i.id)) + "</span>";
+      var estado = i.id === actualId ? "Ahora" : (ESTADOS[i.estado] || i.estado);
+      return '<div class="ficha ' + esc(clase) + '"><div class="lienzo">' + dentro + "</div>" +
+        '<div class="pie"><span class="n" title="' + esc(i.destino) + '">' + esc(i.id) + "</span>" +
+        '<span class="e">' + esc(estado) + "</span></div>" +
+        ((i.estado === "error" || i.estado === "revisar_falla") && i.nota ? '<div class="nota">' + esc(i.nota) + "</div>" : "") +
+        "</div>";
+    }).join("");
+
+    var ahora = D.actual
+      ? '<div class="ceja">Ahora</div><div class="id">' + esc(D.actual.id) +
+        (D.actual.intento > 1 ? " · intento " + D.actual.intento : "") + "</div>" +
+        '<div class="reloj" id="reloj" data-desde="' + D.actual.desde + '">—<span>en marcha</span></div>' +
+        '<div class="prompt">' + esc(D.actual.prompt) + "</div>"
+      : '<div class="ceja">Ahora</div><div class="vacio-ahora">' +
+        (fase === "terminado" ? "No queda nada por generar." :
+         fase === "parado" ? "Parado" + (D.motivo ? ": " + esc(D.motivo) : "") + ". Vuelve a llamar a Claude para seguir donde lo dejó." :
+         "Esperando la siguiente imagen.") + "</div>";
+
+    var eventos = (D.eventos || []).slice().reverse().slice(0, 30).map(function (e) {
+      return '<li class="' + esc(e.tipo) + '"><time>' + hora(e.t) + "</time><span>" + esc(e.texto) + "</span></li>";
+    }).join("");
+
+    var cuenta = { todas: total, listas: ok, pendientes: items.filter(function (i) { return i.estado === "pendiente"; }).length, problemas: mal };
+    var botones = [["todas", "Todas"], ["listas", "Listas"], ["pendientes", "Pendientes"], ["problemas", "Problemas"]]
+      .map(function (b) {
+        return '<button data-f="' + b[0] + '" class="' + (filtro === b[0] ? "activo" : "") + '">' + b[1] +
+          " <span style=\"color:var(--gris-claro)\">" + cuenta[b[0]] + "</span></button>";
+      }).join("");
+
+    document.getElementById("app").innerHTML =
+      '<div class="ceja">gemini-imágenes · panel en vivo</div>' +
+      "<h1>" + esc(D.nombre || "Lote") + "</h1>" +
+      '<div class="ruta">' + esc(D.lote) + "</div>" +
+      '<div class="estado ' + esc(fase) + '"><span class="punto"></span>' + (FASES[fase] || fase) +
+        (fase === "parado" && D.motivo ? " — " + esc(D.motivo) : "") + "</div>" +
+      '<section class="heroe"><div><div class="pct">' + pct + "<small>%</small></div>" +
+        '<div class="pct-sub">' + ok + " de " + total + " imágenes listas</div></div>" +
+        '<div class="datos">' +
+          '<div class="dato"><div class="v">' + ok + '</div><div class="k">Listas</div></div>' +
+          '<div class="dato"><div class="v">' + pend + '</div><div class="k">Por hacer</div></div>' +
+          '<div class="dato"><div class="v">' + duracion(media) + '</div><div class="k">Por imagen</div></div>' +
+          '<div class="dato"><div class="v">' + (restante === null ? "—" : duracion(restante)) + '</div><div class="k">Tiempo restante</div></div>' +
+        "</div></section>" +
+      '<div class="barra"><i class="b-ok" style="width:' + (total ? ok * 100 / total : 0) + '%"></i>' +
+        '<i class="b-mal" style="width:' + (total ? mal * 100 / total : 0) + '%"></i></div>' + usoHtml +
+      '<div class="rejilla-principal"><div>' +
+        '<div class="ahora">' + ahora + "</div>" +
+        '<div class="cabecera"><h2>Imágenes</h2><div class="filtros">' + botones + "</div></div>" +
+        (fichas ? '<div class="imagenes">' + fichas + "</div>" : '<div class="nada">Nada en esta vista.</div>') +
+      "</div>" +
+      '<aside class="registro"><h2>Actividad</h2><ol>' + (eventos || '<li><time></time><span>Sin actividad todavía.</span></li>') + "</ol></aside></div>" +
+      '<div class="pie-pagina"><span id="frescura" data-t="' + D.actualizado + '" data-fase="' + esc(fase) + '"></span>' +
+        "<span>Se actualiza solo cada 2 s</span></div>";
+    items.forEach(function (i) { if (i.estado === "ok") vistas[i.id + i.archivo] = 1; });
+    tic();
+  };
+
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest(".filtros button");
+    if (b) { filtro = b.getAttribute("data-f"); ultimoPintado = ""; window.giPintar(); return; }
+    var img = ev.target.closest && ev.target.closest(".lienzo img");
+    if (img) {
+      document.getElementById("luz-img").src = img.getAttribute("data-full");
+      document.getElementById("luz-txt").innerHTML = "<b>" + esc(img.getAttribute("data-id")) + "</b>" + esc(img.getAttribute("data-p"));
+      document.getElementById("luz").classList.add("abierta");
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") document.getElementById("luz").classList.remove("abierta");
+  });
+
+  function tic() {
+    var r = document.getElementById("reloj");
+    if (r) r.firstChild.nodeValue = duracion(Date.now() / 1000 - parseFloat(r.getAttribute("data-desde")));
+    var f = document.getElementById("frescura");
+    if (f) {
+      var hace = Date.now() / 1000 - parseFloat(f.getAttribute("data-t"));
+      var txt = "Último cambio hace " + duracion(hace);
+      if (f.getAttribute("data-fase") === "generando" && hace > 300) {
+        f.className = "alerta";
+        txt += " — puede que Claude esté esperando algo de ti";
+      } else f.className = "";
+      f.textContent = txt;
+    }
+  }
+
+  // panel-datos.js lo reescribe gi.py; se vuelve a cargar cada 2 s (funciona abriendo el archivo sin servidor)
+  function recargar() {
+    var viejo = document.getElementById("gi-datos");
+    var s = document.createElement("script");
+    s.id = "gi-datos";
+    s.src = "panel-datos.js?t=" + Date.now();
+    s.onload = s.onerror = function () { if (viejo && viejo.parentNode) viejo.parentNode.removeChild(viejo); };
+    document.body.appendChild(s);
+  }
+  recargar();
+  setInterval(recargar, 2000);
+  setInterval(tic, 1000);
+})();
+</script>
+</body>
+</html>

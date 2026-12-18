@@ -1,0 +1,6 @@
+{
+  "name": "gemini-imagenes-panel",
+  "version": "0.1.0",
+  "description": "Panel lateral con el progreso en vivo de la skill gemini-imagenes",
+  "types": "./types/index.d.ts"
+}

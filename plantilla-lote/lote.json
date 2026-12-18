@@ -1,0 +1,16 @@
+{
+  "nombre": "Nombre del lote",
+  "salida": "salida",
+  "descargas": "~/Downloads",
+  "max_por_chat": 10,
+  "max_intentos": 3,
+  "espera_descarga_s": 90,
+  "objetivo_ok": 0.95,
+  "prefijo_prompt": "",
+  "sufijo_prompt": "",
+  "convertir_a_destino": true,
+  "quitar_fondo": null,
+  "revisar": {
+    "min_lado_px": 512
+  }
+}
