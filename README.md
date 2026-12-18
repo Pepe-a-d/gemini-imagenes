@@ -11,13 +11,28 @@ quita el fondo). Si se corta, sigue donde se quedó.
 
 ## Instalar (lo hace Claude)
 
-1. Descarga `gemini-imagenes.zip`.
-2. Abre Claude Code en cualquier carpeta y escríbele:
-   ```
-   Instala la skill del zip ~/Downloads/gemini-imagenes.zip
-   ```
-   (cambia la ruta si lo guardaste en otro sitio). Claude la copia, instala lo que falte y te dice
-   si tienes que hacer algo.
+Abre Claude Code en cualquier carpeta y escríbele:
+
+```
+Instala la skill de https://github.com/Pepe-a-d/gemini-imagenes
+```
+
+Claude la descarga, la instala con su panel, pone lo que falte y te dice si tienes que hacer algo.
+
+### A mano (macOS y Linux)
+
+```bash
+git clone https://github.com/Pepe-a-d/gemini-imagenes ~/.claude/skills/gemini-imagenes
+ln -s ~/.claude/skills/gemini-imagenes/mod/gemini-imagenes-panel ~/.claude/skills/gemini-imagenes-panel
+python3 ~/.claude/skills/gemini-imagenes/gi.py doctor
+```
+
+La segunda línea instala el panel lateral, que aparece en la siguiente sesión. La tercera comprueba
+que no falte nada. Para actualizar:
+
+```bash
+git -C ~/.claude/skills/gemini-imagenes pull
+```
 
 Lo único que puede tocarte a ti:
 
@@ -63,7 +78,7 @@ haciendo y una vista previa de cada imagen según llega. Hay dos versiones, y Cl
   `http://localhost:…` y te manda como enlace. Si el enlace no te abre, Claude te da la ruta del
   archivo: `panel.html` también funciona abierto con doble clic, sin servidor ni internet.
 
-## Qué hay en el zip
+## Qué hay en el repositorio
 
 | Archivo | Para qué sirve |
 | --- | --- |
